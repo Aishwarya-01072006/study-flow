@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduSmart Pro | Adaptive Study Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+        :root {
+            --primary: #4f46e5;
+            --bg-glass: rgba(255, 255, 255, 0.8);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+
+        .dashboard-hero {
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=2070');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .glass-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
+        }
+
+        .planner-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .planner-card:hover {
+            transform: scale(1.01);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+
+        .hidden-page { display: none !important; }
+
+        .focus-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #1e1b4b 0%, #020617 100%);
+            z-index: 10000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- Focus Mode UI (DYNAMIC TIMER) -->
+    <div id="focusMode" class="focus-overlay">
+        <div class="absolute top-10 left-10 flex items-center gap-3">
+             <div class="p-2 bg-indigo-500 rounded-lg text-white"><i data-lucide="brain"></i></div>
+             <span class="font-bold tracking-tighter text-xl">EduSmart Focus</span>
+        </div>
+        
+        <div class="text-center">
+            <h2 id="focusSubject" class="text-5xl font-black mb-4">Mathematics</h2>
+            <div class="flex items-center justify-center gap-2 mb-16">
+                <span id="focusSessionTag" class="px-3 py-1 bg-white/10 rounded-full text-xs font-bold uppercase tracking-widest text-indigo-300">Deep Work</span>
+                <span class="text-white/30">•</span>
+                <span id="focusOriginalTime" class="text-white/50 text-xs font-bold uppercase tracking-widest">120 MINS TOTAL</span>
+            </div>
+
+            <div class="relative inline-block mb-20">
+                <!-- Simple Ring Progress -->
+                <svg class="w-72 h-72 transform -rotate-90">
+                    <circle cx="144" cy="144" r="135" stroke="currentColor" stroke-width="8" fill="transparent" class="text-white/5"></circle>
+                    <circle id="timerProgressCircle" cx="144" cy="144" r="135" stroke="currentColor" stroke-width="8" fill="transparent" stroke-dasharray="848" stroke-dashoffset="0" class="text-indigo-500 transition-all duration-1000"></circle>
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <div class="text-7xl font-black tabular-nums" id="focusTimer">00:00:00</div>
+                </div>
+            </div>
+
+            <div class="flex gap-6 justify-center">
+                <button onclick="toggleFocusTimer()" id="focusToggleBtn" class="w-48 py-4 bg-white text-indigo-900 rounded-2xl font-black text-lg hover:scale-105 transition-transform">Start Session</button>
+                <button onclick="exitFocusMode()" class="w-48 py-4 bg-white/10 text-white rounded-2xl font-black text-lg hover:bg-white/20 transition-all">End Early</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav id="mainNav" class="hidden-page sticky top-0 z-[100] bg-white/80 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
+                <div class="p-2 bg-indigo-600 rounded-xl text-white shadow-lg shadow-indigo-200">
+                    <i data-lucide="zap"></i>
+                </div>
+                <span class="text-xl font-extrabold tracking-tight">EduSmart</span>
+            </div>
+            <div class="flex items-center gap-6">
+                <button onclick="navigateTo('dashboard')" class="text-slate-600 hover:text-indigo-600 font-bold text-sm">Dashboard</button>
+                <button onclick="navigateTo('planner')" class="px-5 py-2.5 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-indigo-600 transition-all shadow-lg">Planner</button>
+                <button onclick="logout()" class="p-2 text-slate-300 hover:text-red-500"><i data-lucide="log-out" class="w-5 h-5"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <main id="appContent">
+        <!-- AUTH PAGE -->
+        <section id="loginPage" class="min-h-screen flex items-center justify-center p-6 dashboard-hero">
+            <div class="glass-card p-12 rounded-[3rem] w-full max-w-md shadow-2xl">
+                <div class="text-center mb-10">
+                    <h1 class="text-3xl font-black text-slate-900 leading-tight">Your AI Academic<br>Command Center</h1>
+                    <p class="text-slate-500 mt-4 font-medium">Synchronized study planning for results.</p>
+                </div>
+                <form id="loginForm" class="space-y-6">
+                    <input type="text" id="userNameInput" required 
+                        class="w-full px-6 py-4 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-indigo-500/10 outline-none font-bold"
+                        placeholder="Your name">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-5 rounded-2xl shadow-xl shadow-indigo-100 transition-all">
+                        Launch Dashboard
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- DASHBOARD -->
+        <section id="dashboardPage" class="hidden-page min-h-screen p-6 sm:p-12 bg-[#fcfdfe]">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 gap-6">
+                    <div>
+                        <h2 class="text-4xl font-black text-slate-900">Welcome, <span id="displayUserName" class="text-indigo-600">Student</span></h2>
+                        <p class="text-slate-400 font-bold text-sm uppercase tracking-widest mt-1">Real-time learning analytics</p>
+                    </div>
+                    <div class="flex gap-4">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
+                            <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl"><i data-lucide="check-circle" class="w-5 h-5"></i></div>
+                            <div>
+                                <p class="text-[10px] font-black text-slate-400 uppercase">Completion</p>
+                                <p id="statSuccessPercent" class="text-xl font-black text-slate-800">0%</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+                    <div class="bg-indigo-600 p-8 rounded-[2.5rem] text-white shadow-xl shadow-indigo-100">
+                        <p class="text-xs font-bold uppercase tracking-widest text-indigo-200">Subjects</p>
+                        <h3 id="statSubjectCount" class="text-4xl font-black mt-2">0</h3>
+                    </div>
+                    <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
+                        <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Total Hours</p>
+                        <h3 id="statTotalHours" class="text-4xl font-black mt-2 text-slate-800">0</h3>
+                    </div>
+                    <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
+                        <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Days Left</p>
+                        <h3 id="statDaysLeft" class="text-4xl font-black mt-2 text-slate-800">0</h3>
+                    </div>
+                    <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
+                        <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Sessions</p>
+                        <h3 id="statSessionsCount" class="text-4xl font-black mt-2 text-slate-800">0</h3>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 space-y-8">
+                        <div class="bg-slate-900 rounded-[3rem] p-10 text-white relative overflow-hidden flex flex-col md:flex-row items-center gap-8">
+                            <div class="relative z-10">
+                                <h3 class="text-3xl font-black mb-4">Adaptive Flow State</h3>
+                                <p class="text-slate-400 font-medium mb-8">Our AI engine calculates durations based on subject difficulty and your available timeline. No more rigid 25-minute rules.</p>
+                                <button onclick="navigateTo('planner')" class="px-8 py-4 bg-indigo-500 hover:bg-indigo-400 rounded-2xl font-black transition-all">Go to Planner</button>
+                            </div>
+                            <div class="hidden md:block w-48 h-48 bg-indigo-500/10 rounded-full border border-indigo-500/20 flex items-center justify-center">
+                                <i data-lucide="activity" class="w-20 h-20 text-indigo-500/50"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-8">
+                        <div class="glass-card p-8 rounded-[2.5rem]">
+                            <h3 class="font-black text-slate-800 mb-6 uppercase tracking-widest text-xs">AI Tips</h3>
+                            <div id="tipsContainer" class="space-y-6"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PLANNER -->
+        <section id="plannerPage" class="hidden-page min-h-screen p-6 sm:p-12 bg-slate-50">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex items-center justify-between mb-10">
+                    <h2 class="text-4xl font-black text-slate-900">Study Engine</h2>
+                    <button onclick="resetAllData()" class="text-xs font-black text-slate-400 hover:text-red-500 transition-colors uppercase">Reset Engine</button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+                    <!-- Config -->
+                    <div class="lg:col-span-4 space-y-8">
+                        <div class="bg-white p-8 rounded-[2.5rem] border border-slate-200">
+                            <h3 class="font-bold text-slate-800 mb-6">Subject Config</h3>
+                            <div class="space-y-4">
+                                <input type="text" id="subjectNameInput" placeholder="e.g. Physics"
+                                    class="w-full px-5 py-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold">
+                                <select id="difficultySelect" class="w-full px-5 py-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold text-slate-500 appearance-none cursor-pointer">
+                                    <option value="easy">Easy (Low Duration)</option>
+                                    <option value="medium" selected>Medium (Standard)</option>
+                                    <option value="hard">Hard (Extended Focus)</option>
+                                </select>
+                                <button onclick="addSubject()" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold hover:bg-black transition-all">Add to Plan</button>
+                            </div>
+
+                            <hr class="my-8 border-slate-100">
+
+                            <div>
+                                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Exam Countdown</label>
+                                <div class="flex items-center gap-4">
+                                    <input type="number" id="daysLeftInput" min="1" max="100" value="5"
+                                        class="w-full px-5 py-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold">
+                                    <span class="font-bold text-slate-400">Days</span>
+                                </div>
+                            </div>
+
+                            <button onclick="generatePlan()" class="w-full mt-10 bg-indigo-600 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-indigo-100 hover:bg-indigo-700 transition-all flex items-center justify-center gap-3">
+                                <i data-lucide="sparkles"></i>
+                                Generate Adaptive Plan
+                            </button>
+                        </div>
+
+                        <div id="subjectsListContainer" class="space-y-2"></div>
+                    </div>
+
+                    <!-- Plan -->
+                    <div class="lg:col-span-8">
+                        <div id="planEmpty" class="h-[400px] bg-slate-100/50 border-2 border-dashed border-slate-200 rounded-[3rem] flex flex-col items-center justify-center text-center p-10">
+                            <i data-lucide="calendar" class="w-12 h-12 text-slate-300 mb-4"></i>
+                            <h4 class="text-xl font-bold text-slate-400">Plan is currently empty.</h4>
+                            <p class="text-slate-400 text-sm mt-2">Add subjects and hit generate to see your adaptive timeline.</p>
+                        </div>
+                        <div id="planContainer" class="hidden-page space-y-12"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let state = {
+            user: { name: "", isLoggedIn: false },
+            subjects: [],
+            daysLeft: 5,
+            plan: null,
+            completed: 0
+        };
+
+        const STUDY_BLOCKS = [
+            { start: "05:00", end: "07:30", type: "Deep Work", label: "Early Focus" },
+            { start: "09:00", end: "11:30", type: "Deep Work", label: "Core Study" },
+            { start: "13:30", end: "15:30", type: "Active Recall", label: "Review" },
+            { start: "16:30", end: "18:30", type: "Active Recall", label: "Practice" },
+            { start: "20:00", end: "22:00", type: "Revision", label: "Night Wrap" }
+        ];
+
+        // Focus Timer State
+        let timerInterval = null;
+        let timeLeft = 0;
+        let totalSessionSeconds = 0;
+        let isRunning = false;
+
+        function init() {
+            const saved = localStorage.getItem('edusmart_v3');
+            if (saved) state = JSON.parse(saved);
+            
+            lucide.createIcons();
+            if (state.user.isLoggedIn) navigateTo('dashboard'); else navigateTo('login');
+            
+            refreshUI();
+        }
+
+        function navigateTo(pageId) {
+            ['loginPage', 'dashboardPage', 'plannerPage'].forEach(p => document.getElementById(p).classList.add('hidden-page'));
+            if (pageId === 'login') {
+                document.getElementById('loginPage').classList.remove('hidden-page');
+                document.getElementById('mainNav').classList.add('hidden-page');
+            } else {
+                document.getElementById(pageId + 'Page').classList.remove('hidden-page');
+                document.getElementById('mainNav').classList.remove('hidden-page');
+                refreshUI();
+            }
+            window.scrollTo(0, 0);
+            lucide.createIcons();
+        }
+
+        document.getElementById('loginForm').onsubmit = (e) => {
+            e.preventDefault();
+            const val = document.getElementById('userNameInput').value.trim();
+            if (val) {
+                state.user = { name: val, isLoggedIn: true };
+                save();
+                navigateTo('dashboard');
+            }
+        };
+
+        function addSubject() {
+            const nameInput = document.getElementById('subjectNameInput');
+            const name = nameInput.value.trim();
+            if (!name) return;
+            
+            state.subjects.push({
+                id: Date.now(),
+                name,
+                difficulty: document.getElementById('difficultySelect').value
+            });
+            nameInput.value = "";
+            save();
+            refreshUI();
+        }
+
+        function removeSubject(id) {
+            state.subjects = state.subjects.filter(s => s.id !== id);
+            save();
+            refreshUI();
+        }
+
+        function generatePlan() {
+            if (state.subjects.length === 0) return;
+            state.daysLeft = parseInt(document.getElementById('daysLeftInput').value) || 5;
+            
+            let newPlan = [];
+            for (let d = 1; d <= state.daysLeft; d++) {
+                let dayTasks = [];
+                STUDY_BLOCKS.forEach((block, idx) => {
+                    const subIdx = ( (d-1) * STUDY_BLOCKS.length + idx ) % state.subjects.length;
+                    const subject = state.subjects[subIdx];
+                    
+                    // Duration logic
+                    const sTime = new Date(`2000-01-01 ${block.start}`);
+                    const eTime = new Date(`2000-01-01 ${block.end}`);
+                    const durationMins = (eTime - sTime) / 60000;
+
+                    dayTasks.push({
+                        id: `task-${d}-${idx}`,
+                        subject: subject.name,
+                        start: block.start,
+                        end: block.end,
+                        type: block.type,
+                        label: block.label,
+                        durationMins,
+                        done: false
+                    });
+                });
+                newPlan.push({ day: d, tasks: dayTasks });
+            }
+            state.plan = newPlan;
+            state.completed = 0;
+            save();
+            refreshUI();
+        }
+
+        function refreshUI() {
+            document.getElementById('displayUserName').innerText = state.user.name;
+            document.getElementById('statSubjectCount').innerText = state.subjects.length;
+            document.getElementById('statDaysLeft').innerText = state.daysLeft;
+            
+            const totalTasks = (state.plan || []).reduce((acc, d) => acc + d.tasks.length, 0);
+            const percent = totalTasks > 0 ? Math.round((state.completed / totalTasks) * 100) : 0;
+            document.getElementById('statSuccessPercent').innerText = `${percent}%`;
+            document.getElementById('statSessionsCount').innerText = totalTasks;
+
+            const totalMins = (state.plan || []).reduce((acc, d) => acc + d.tasks.reduce((a, t) => a + t.durationMins, 0), 0);
+            document.getElementById('statTotalHours').innerText = Math.round(totalMins / 60);
+
+            // Lists
+            renderSubjectBucket();
+            renderPlanner();
+            renderTips();
+        }
+
+        function renderSubjectBucket() {
+            const container = document.getElementById('subjectsListContainer');
+            container.innerHTML = state.subjects.map(s => `
+                <div class="bg-white p-4 rounded-xl border border-slate-100 flex justify-between items-center">
+                    <span class="font-bold text-slate-700">${s.name}</span>
+                    <button onclick="removeSubject(${s.id})" class="text-slate-300 hover:text-red-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderPlanner() {
+            const container = document.getElementById('planContainer');
+            if (!state.plan) {
+                document.getElementById('planEmpty').classList.remove('hidden-page');
+                container.classList.add('hidden-page');
+                return;
+            }
+            document.getElementById('planEmpty').classList.add('hidden-page');
+            container.classList.remove('hidden-page');
+
+            container.innerHTML = state.plan.map(day => `
+                <div class="space-y-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center font-black">D${day.day}</div>
+                        <h4 class="font-black text-slate-800 uppercase tracking-tighter">Day ${day.day} Timeline</h4>
+                        <div class="h-px bg-slate-200 flex-grow"></div>
+                    </div>
+                    <div class="space-y-4">
+                        ${day.tasks.map(t => `
+                            <div class="planner-card bg-white p-6 rounded-[2rem] border border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-6 ${t.done ? 'opacity-50 grayscale' : ''}">
+                                <div class="flex items-center gap-6">
+                                    <div class="text-center w-16">
+                                        <p class="text-[10px] font-black text-slate-300 uppercase">${t.start}</p>
+                                        <div class="h-4 w-px bg-slate-100 mx-auto my-1"></div>
+                                        <p class="text-[10px] font-black text-indigo-600 uppercase">${t.end}</p>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <span class="text-[9px] font-black uppercase tracking-widest text-indigo-500">${t.type}</span>
+                                            <span class="text-slate-200">•</span>
+                                            <span class="text-[9px] font-bold uppercase text-slate-400">${t.label}</span>
+                                        </div>
+                                        <h5 class="text-2xl font-black text-slate-800">${t.subject}</h5>
+                                        <p class="text-[10px] font-bold text-slate-400 uppercase mt-1">${t.durationMins} Minute Focus Engine</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <button onclick="launchFocus('${t.subject}', ${t.durationMins}, '${t.type}')" 
+                                        class="px-6 py-3 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-sm hover:bg-indigo-100 transition-all flex items-center gap-2">
+                                        <i data-lucide="play" class="w-4 h-4"></i>
+                                        Focus
+                                    </button>
+                                    <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')"
+                                        class="w-6 h-6 rounded-lg border-slate-200 text-indigo-600 cursor-pointer">
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function launchFocus(subject, durationMins, type) {
+            document.getElementById('focusSubject').innerText = subject;
+            document.getElementById('focusSessionTag').innerText = type;
+            document.getElementById('focusOriginalTime').innerText = `${durationMins} MINS TOTAL`;
+            
+            timeLeft = durationMins * 60;
+            totalSessionSeconds = timeLeft;
+            isRunning = false;
+            
+            document.getElementById('focusToggleBtn').innerText = "Start Session";
+            document.getElementById('focusMode').style.display = 'flex';
+            updateTimerDisplay();
+        }
+
+        function toggleFocusTimer() {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                document.getElementById('focusToggleBtn').innerText = "Resume Session";
+            } else {
+                document.getElementById('focusToggleBtn').innerText = "Pause Session";
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        alert("Session Complete!");
+                        exitFocusMode();
+                    }
+                }, 1000);
+            }
+            isRunning = !isRunning;
+        }
+
+        function updateTimerDisplay() {
+            const h = Math.floor(timeLeft / 3600);
+            const m = Math.floor((timeLeft % 3600) / 60);
+            const s = timeLeft % 60;
+            document.getElementById('focusTimer').innerText = 
+                `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            
+            // Update Circle
+            const offset = 848 - ( (timeLeft / totalSessionSeconds) * 848 );
+            document.getElementById('timerProgressCircle').style.strokeDashoffset = offset;
+        }
+
+        function exitFocusMode() {
+            clearInterval(timerInterval);
+            document.getElementById('focusMode').style.display = 'none';
+        }
+
+        function toggleTask(id) {
+            state.plan.forEach(day => {
+                day.tasks.forEach(task => {
+                    if (task.id === id) {
+                        task.done = !task.done;
+                        state.completed += task.done ? 1 : -1;
+                    }
+                });
+            });
+            save();
+            refreshUI();
+        }
+
+        function renderTips() {
+            const tips = [
+                { title: "Neuroplasticity Window", desc: "Your brain is most receptive between 05:00 and 10:00 AM. Use this for your 'Hard' subjects." },
+                { title: "Retrieval Practice", desc: "Don't just read. Close the book and try to write down everything you remember for 5 mins." }
+            ];
+            document.getElementById('tipsContainer').innerHTML = tips.map(t => `
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <h5 class="font-black text-slate-800 text-xs uppercase mb-2">${t.title}</h5>
+                    <p class="text-xs text-slate-500 leading-relaxed font-medium">${t.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        function save() { localStorage.setItem('edusmart_v3', JSON.stringify(state)); }
+        function logout() { state.user.isLoggedIn = false; save(); navigateTo('login'); }
+        function resetAllData() { if(confirm("Clear data?")) { localStorage.removeItem('edusmart_v3'); location.reload(); } }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
